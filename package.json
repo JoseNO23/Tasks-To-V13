@@ -1,0 +1,30 @@
+{
+  "name": "task-map-standalone",
+  "version": "1.0.0",
+  "description": "Aplicacion standalone para gestionar un mapa de tareas ramificado con persistencia real en archivo.",
+  "main": "src/server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test",
+    "sync:import": "node scripts/sync-json.mjs",
+    "sync:url": "node scripts/sync-url.mjs"
+  },
+  "keywords": [
+    "task-map",
+    "standalone",
+    "tasks"
+  ],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

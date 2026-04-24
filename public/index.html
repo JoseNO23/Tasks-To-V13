@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Map</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="eyebrow">Standalone</span>
+          <h1>Task Map</h1>
+          <p>Mapa de tareas ramificado con persistencia real.</p>
+        </div>
+
+        <div class="header-stats" id="stats-bar"></div>
+
+        <div class="header-actions">
+          <button class="button button-ghost" type="button" data-action="create-phase">Nueva fase</button>
+          <button class="button button-ghost" type="button" data-action="create-category">Nueva categoría</button>
+          <button class="button button-primary" type="button" data-action="create-task">Nueva tarea</button>
+          <button class="button button-ghost" type="button" data-action="export-json">Exportar</button>
+          <button class="button button-ghost" type="button" data-action="import-json">Importar</button>
+        </div>
+      </header>
+
+      <section class="toolbar">
+        <label class="field field-search">
+          <span>Buscar</span>
+          <input id="search-input" type="search" placeholder="Título, nota o responsable" autocomplete="off" />
+        </label>
+
+        <label class="field field-compact">
+          <span>Estado</span>
+          <select id="status-filter">
+            <option value="all">Todos</option>
+            <option value="pending">Pendientes</option>
+            <option value="blocked">Bloqueadas</option>
+            <option value="in_progress">En progreso</option>
+            <option value="completed">Completadas</option>
+            <option value="discarded">Descartadas</option>
+          </select>
+        </label>
+
+        <label class="field field-compact">
+          <span>Prioridad</span>
+          <select id="priority-filter">
+            <option value="all">Todas</option>
+            <option value="critical">Crítica</option>
+            <option value="high">Alta</option>
+            <option value="medium">Media</option>
+            <option value="low">Baja</option>
+          </select>
+        </label>
+
+        <div class="toolbar-actions">
+          <button class="button button-ghost" type="button" data-action="expand-all">Expandir todo</button>
+          <button class="button button-ghost" type="button" data-action="collapse-all">Colapsar todo</button>
+        </div>
+      </section>
+
+      <main class="main-layout">
+        <section class="workspace-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Mapa</h2>
+              <p id="saved-at-label">Sin guardar todavía</p>
+            </div>
+          </div>
+
+          <div id="map-root" class="map-root"></div>
+        </section>
+      </main>
+    </div>
+
+    <input id="import-file" type="file" accept="application/json" hidden />
+
+    <dialog id="entity-dialog" class="dialog">
+      <form id="entity-form" class="dialog-form" method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow" id="entity-dialog-type"></p>
+            <h3 id="entity-dialog-title">Nueva fase</h3>
+          </div>
+          <button class="icon-button" type="button" data-action="close-entity-dialog" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="dialog-body">
+          <label class="field" id="entity-phase-field">
+            <span>Fase</span>
+            <select id="entity-phase-select"></select>
+          </label>
+
+          <label class="field">
+            <span>Nombre</span>
+            <input id="entity-name-input" type="text" maxlength="80" required />
+          </label>
+        </div>
+
+        <div class="dialog-footer">
+          <button class="button button-ghost" type="button" data-action="close-entity-dialog">Cancelar</button>
+          <button class="button button-primary" type="submit">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="task-dialog" class="dialog dialog-wide">
+      <form id="task-form" class="dialog-form" method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Tarea</p>
+            <h3 id="task-dialog-title">Nueva tarea</h3>
+          </div>
+          <button class="icon-button" type="button" data-action="close-task-dialog" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="dialog-body">
+          <div class="grid two-columns">
+            <label class="field">
+              <span>Título</span>
+              <input id="task-title-input" type="text" maxlength="160" required />
+            </label>
+
+            <label class="field">
+              <span>Responsable</span>
+              <input id="task-assignee-input" type="text" maxlength="80" placeholder="Opcional" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Descripción</span>
+            <textarea id="task-description-input" rows="3" maxlength="2000" placeholder="Opcional"></textarea>
+          </label>
+
+          <div class="grid three-columns">
+            <label class="field">
+              <span>Fase</span>
+              <select id="task-phase-select" required></select>
+            </label>
+
+            <label class="field">
+              <span>Categoría</span>
+              <select id="task-category-select" required></select>
+            </label>
+
+            <label class="field">
+              <span>Padre local</span>
+              <select id="task-parent-select">
+                <option value="">Sin padre</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid two-columns">
+            <label class="field">
+              <span>Estado</span>
+              <select id="task-status-select">
+                <option value="pending">Pendiente</option>
+                <option value="in_progress">En progreso</option>
+                <option value="completed">Completada</option>
+                <option value="discarded">Descartada</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Prioridad</span>
+              <select id="task-priority-select">
+                <option value="critical">Crítica</option>
+                <option value="high">Alta</option>
+                <option value="medium">Media</option>
+                <option value="low">Baja</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Notas</span>
+            <textarea id="task-notes-input" rows="4" maxlength="4000" placeholder="Opcional"></textarea>
+          </label>
+
+          <section class="dependency-box">
+            <div class="dependency-header">
+              <div>
+                <h4>Dependencias lógicas</h4>
+                <p>Selecciona tareas reales. No se ingresan IDs manuales.</p>
+              </div>
+
+              <label class="field field-inline">
+                <span>Filtrar</span>
+                <input id="task-dependency-search" type="search" placeholder="Buscar tarea" />
+              </label>
+            </div>
+
+            <div id="task-dependency-selected" class="chip-list"></div>
+            <div id="task-dependency-options" class="dependency-list"></div>
+          </section>
+        </div>
+
+        <div class="dialog-footer">
+          <button class="button button-ghost" type="button" data-action="close-task-dialog">Cancelar</button>
+          <button class="button button-primary" type="submit">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog" class="dialog">
+      <form id="delete-form" class="dialog-form" method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Eliminar tarea</p>
+            <h3 id="delete-dialog-title">Confirmar eliminación</h3>
+          </div>
+          <button class="icon-button" type="button" data-action="close-delete-dialog" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="dialog-body">
+          <p id="delete-dialog-message" class="dialog-copy"></p>
+          <div id="delete-dialog-impact" class="impact-box"></div>
+
+          <fieldset id="delete-strategy-field" class="strategy-list">
+            <label class="strategy-option">
+              <input type="radio" name="deleteStrategy" value="branch" checked />
+              <span>
+                <strong>Eliminar rama completa</strong>
+                <small>Elimina la tarea y todos sus descendientes.</small>
+              </span>
+            </label>
+
+            <label class="strategy-option" id="delete-promote-option">
+              <input type="radio" name="deleteStrategy" value="promote" />
+              <span>
+                <strong>Eliminar solo el nodo</strong>
+                <small>Promueve sus hijos al nivel superior inmediato.</small>
+              </span>
+            </label>
+          </fieldset>
+        </div>
+
+        <div class="dialog-footer">
+          <button class="button button-ghost" type="button" data-action="close-delete-dialog">Cancelar</button>
+          <button class="button button-danger" type="submit">Eliminar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
